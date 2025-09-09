@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Population Graph Generator</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background-color: #f4f7fa;
+            margin: 0;
+            padding: 20px;
+            color: #333;
+        }
+        .container {
+            max-width: 1000px;
+            margin: auto;
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 20px;
+        }
+        .input-section {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 20px;
+            align-items: end;
+        }
+        .form-group {
+            flex: 1;
+            min-width: 180px;
+        }
+        label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        input, select, button {
+            padding: 10px;
+            width: 100%;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+        button {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background-color 0.3s;
+        }
+        button:hover {
+            background-color: #2980b9;
+        }
+        .add-btn {
+            background-color: #2ecc71;
+        }
+        .add-btn:hover {
+            background-color: #27ae60;
+        }
+        .clear-btn {
+            background-color: #e74c3c;
+        }
+        .clear-btn:hover {
+            background-color: #c0392b;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            height: 400px;
+            margin: 20px 0;
+            border: 1px solid #eee;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        canvas {
+            width: 100%;
+            height: 100%;
+        }
+        .data-list {
+            margin-top: 20px;
+            border: 1px solid #eee;
+            border-radius: 6px;
+            padding: 10px;
+            max-height: 200px;
+            overflow-y: auto;
+            background-color: #fdfdfd;
+        }
+        .data-item {
+            padding: 8px;
+            background: #f1f9ff;
+            margin-bottom: 5px;
+            border-radius: 4px;
+            display: flex;
+            justify-content: space-between;
+            font-size: 14px;
+        }
+        .data-item span {
+            font-weight: 500;
+        }
+        .instructions {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #edf7ff;
+            border-radius: 6px;
+            font-size: 14px;
+            color: #2c3e50;
+        }
+        .advanced-inputs {
+            display: none; /* Hidden by default */
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📊 Population Graph Generator</h1>
+
+        <div class="input-section">
+            <div class="form-group">
+                <label for="stateName">State / Region</label>
+                <input type="text" id="stateName" placeholder="e.g., California" />
+            </div>
+            <div class="form-group">
+                <label for="groupName">City / Group Name</label>
+                <input type="text" id="groupName" placeholder="e.g., Los Angeles" />
+            </div>
+            <div class="form-group">
+                <label for="population">Population (Y)</label>
+                <input type="number" id="population" placeholder="e.g., 3900000" min="1" />
+            </div>
+            <div class="form-group advanced-inputs" id="xValueGroup">
+                <label for="xValue">X Value (e.g., Year, Income)</label>
+                <input type="number" id="xValue" placeholder="e.g., 2020" />
+            </div>
+            <div class="form-group">
+                <button id="addBtn" class="add-btn">+ Add Data</button>
+            </div>
+        </div>
+
+        <div style="display: flex; gap: 15px; flex-wrap: wrap; margin-bottom: 15px;">
+            <div class="form-group">
+                <label for="chartTypeSelect">Chart Type</label>
+                <select id="chartTypeSelect">
+                    <option value="bar">Bar Chart</option>
+                    <option value="pie">Pie Chart</option>
+                    <option value="doughnut">Doughnut Chart</option>
+                    <option value="line">Line Chart</option>
+                    <option value="radar">Radar Chart</option>
+                    <option value="polarArea">Polar Area Chart</option>
+                    <option value="scatter">Scatter Chart</option>
+                    <option value="bubble">Bubble Chart</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="chart-container">
+            <canvas id="populationChart"></canvas>
+        </div>
+
+        <div class="data-list" id="dataList">
+            <!-- Dynamic list of entries -->
+        </div>
+
+        <div style="display: flex; gap: 10px; margin-top: 15px;">
+            <button id="drawBtn">📊 Draw Graph</button>
+            <button id="clearBtn" class="clear-btn">🗑️ Clear All</button>
+        </div>
+
+        <div class="instructions">
+            <strong>Instructions:</strong>
+            <ul>
+                <li>Enter state and group (e.g., city) name.</li>
+                <li>For <strong>Scatter/Bubble</strong>, enter X and Y values (e.g., Year vs Population).</li>
+                <li>Choose a chart type from the dropdown.</li>
+                <li>Click "Add Data", then "Draw Graph".</li>
+                <li>"Clear All" removes all data and resets the chart.</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- ✅ Fixed Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+
+    <script>
+        // DOM Elements
+        const stateNameInput = document.getElementById('stateName');
+        const groupNameInput = document.getElementById('groupName');
+        const populationInput = document.getElementById('population');
+        const xValueInput = document.getElementById('xValue');
+        const xValueGroup = document.getElementById('xValueGroup');
+        const addBtn = document.getElementById('addBtn');
+        const drawBtn = document.getElementById('drawBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const dataList = document.getElementById('dataList');
+        const chartCanvas = document.getElementById('populationChart');
+        const chartTypeSelect = document.getElementById('chartTypeSelect');
+
+        // Data storage
+        let populationData = [];
+        let chartInstance = null;
+
+        // Show X input for scatter/bubble
+        chartTypeSelect.addEventListener('change', () => {
+            if (['scatter', 'bubble'].includes(chartTypeSelect.value)) {
+                xValueGroup.style.display = 'block';
+            } else {
+                xValueGroup.style.display = 'none';
+            }
+        });
+
+        // Add data entry
+        addBtn.addEventListener('click', () => {
+            const state = stateNameInput.value.trim();
+            const group = groupNameInput.value.trim();
+            const population = parseInt(populationInput.value);
+            const xValueStr = xValueInput.value.trim();
+            const xValue = xValueStr ? parseFloat(xValueStr) : null;
+
+            if (!state) {
+                alert("Please enter a state/region name.");
+                return;
+            }
+            if (!group) {
+                alert("Please enter a city or group name.");
+                return;
+            }
+            if (isNaN(population) || population <= 0) {
+                alert("Please enter a valid population number.");
+                return;
+            }
+            if (['scatter', 'bubble'].includes(chartTypeSelect.value) && (xValue === null || isNaN(xValue))) {
+                alert("Please enter a valid X value for scatter/bubble charts.");
+                return;
+            }
+
+            // Store data based on chart type
+            const entry = { group, y: population };
+            if (xValue !== null) entry.x = xValue;
+            if (chartTypeSelect.value === 'bubble') {
+                // Bubble chart requires 'r' (radius) — scale based on population
+                entry.r = Math.sqrt(population) / 100; // Adjust scale as needed
+            }
+
+            populationData.push(entry);
+
+            updateDataList();
+
+            // Clear inputs (keep state)
+            groupNameInput.value = '';
+            populationInput.value = '';
+            if (xValueInput) xValueInput.value = '';
+        });
+
+        // Update the list of data entries
+        function updateDataList() {
+            dataList.innerHTML = '';
+            if (populationData.length === 0) {
+                dataList.innerHTML = '<p>No data added yet.</p>';
+                return;
+            }
+            populationData.forEach((item, index) => {
+                const itemEl = document.createElement('div');
+                itemEl.className = 'data-item';
+                const xPart = item.x !== undefined ? ` | X: ${item.x}` : '';
+                const rPart = item.r ? ` | Size: ${item.r.toFixed(2)}` : '';
+                itemEl.innerHTML = `
+                    <span>${item.group}</span>
+                    <span>Pop: ${item.y.toLocaleString()}${xPart}${rPart}</span>
+                `;
+                dataList.appendChild(itemEl);
+            });
+        }
+
+        // Draw the chart
+        drawBtn.addEventListener('click', () => {
+            if (populationData.length === 0) {
+                alert("Please add at least one data entry.");
+                return;
+            }
+
+            const state = stateNameInput.value.trim() || "Unknown Region";
+            const chartType = chartTypeSelect.value;
+            const backgroundColors = generateColors(populationData.length);
+            const borderColor = '#fff';
+
+            // Destroy previous chart if exists
+            if (chartInstance) {
+                chartInstance.destroy();
+            }
+
+            const ctx = chartCanvas.getContext('2d');
+            chartCanvas.width = chartCanvas.offsetWidth;
+            chartCanvas.height = chartCanvas.offsetHeight;
+
+            let config = {};
+
+            if (chartType === 'bubble' || chartType === 'scatter') {
+                // For scatter and bubble, data must be {x, y, r?}
+                const dataset = {
+                    label: `Population in ${state}`,
+                    data: populationData,
+                    backgroundColor: backgroundColors,
+                    borderColor,
+                    borderWidth: 1
+                };
+
+                if (chartType === 'bubble') {
+                    dataset.radius = populationData.map(d => d.r);
+                }
+
+                config = {
+                    type: 'scatter',
+                    data: {
+                        datasets: [dataset]
+                    },
+                    options: {
+                        scales: {
+                            x: { title: { display: true, text: 'X Value' } },
+                            y: { title: { display: true, text: 'Population' } }
+                        },
+                        plugins: {
+                            title: {
+                                display: true,
+                                text: `Population vs X in ${state}`,
+                                font: { size: 18 }
+                            }
+                        },
+                        responsive: true,
+                        maintainAspectRatio: false
+                    }
+                };
+            } else {
+                // Standard charts (bar, line, pie, etc.)
+                const labels = populationData.map(d => d.group);
+                const data = populationData.map(d => d.y);
+
+                config = {
+                    type: chartType,
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: `Population in ${state}`,
+                            data: data,
+                            backgroundColor: backgroundColors,
+                            borderColor,
+                            borderWidth: 1,
+                            // For line and radar
+                            tension: chartType === 'line' ? 0.3 : 0,
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { position: 'top' },
+                            title: {
+                                display: true,
+                                text: `Population Distribution in ${state}`,
+                                font: { size: 18 }
+                            }
+                        },
+                        // Special scales
+                        scales: ['radar', 'polarArea'].includes(chartType) ? {} : {
+                            y: {
+                                beginAtZero: true,
+                                title: { display: true, text: 'Population' }
+                            }
+                        }
+                    }
+                };
+            }
+
+            chartInstance = new Chart(ctx, config);
+        });
+
+        // Clear all data
+        clearBtn.addEventListener('click', () => {
+            if (confirm("Are you sure you want to clear all data?")) {
+                populationData = [];
+                updateDataList();
+                if (chartInstance) {
+                    chartInstance.destroy();
+                    chartInstance = null;
+                }
+                stateNameInput.value = '';
+                groupNameInput.value = '';
+                populationInput.value = '';
+                xValueInput.value = '';
+            }
+        });
+
+        // Generate random colors for chart
+        function generateColors(count) {
+            const colors = [];
+            for (let i = 0; i < count; i++) {
+                const hue = (i * 137) % 360; // Golden angle
+                colors.push(`hsl(${hue}, 70%, 60%)`);
+            }
+            return colors;
+        }
+
+        // Initialize list on load
+        updateDataList();
+
+        // Allow Enter key to add data
+        document.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                addBtn.click();
+            }
+        });
+    </script>
+</body>
+</html>
